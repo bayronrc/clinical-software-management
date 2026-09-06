@@ -1,0 +1,174 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  nombre    String
+  apellido  String
+  roleId    String   @map("role_id")
+  role      Role     @relation(fields: [roleId], references: [id])
+  servicio  String?  @map("servicio")
+  shift     Shift?   @map("shift")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // Relaciones médicas / staff
+  citasMedico     Cita[]     @relation("CitaMedico")
+  historiasMedico Historia[] @relation("MedicoHistorias")
+  auditLogs       AuditLog[]
+
+  // Vinculación opcional con perfil de paciente (portal web)
+  paciente        Paciente?
+
+  @@index([roleId])
+  @@map("users")
+}
+
+model Paciente {
+  id                         String     @id @default(cuid())
+  dni                        String     @unique
+  nombre                     String
+  apellido                   String
+  fechaNacimiento            DateTime   @map("fecha_nacimiento")
+  genero                     Genero
+  telefono                   String?
+  direccion                  String?
+  grupoSanguineo             String?    @map("grupo_sanguineo")
+  alergias                   String?
+  contactoEmergenciaNombre   String?    @map("contacto_emergencia_nombre")
+  contactoEmergenciaTelefono String?    @map("contacto_emergencia_telefono")
+
+  // Vinculación opcional con cuenta de usuario
+  userId                     String?    @unique @map("user_id")
+  user                       User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  // Expediente clínico y citas
+  citas                      Cita[]
+  historias                  Historia[]
+
+  createdAt                  DateTime   @default(now()) @map("created_at")
+  updatedAt                  DateTime   @updatedAt @map("updated_at")
+
+  @@index([dni])
+  @@map("pacientes")
+}
+
+model Role {
+  id          String            @id @default(cuid())
+  name        String            @unique
+  description String?
+  parentId    String?           @map("parent_id")
+  parent      Role?             @relation("RoleHierarchy", fields: [parentId], references: [id])
+  children    Role[]            @relation("RoleHierarchy")
+  permissions RolePermissions[]
+  users       User[]
+
+  @@index([parentId])
+  @@map("roles")
+}
+
+model Permission {
+  id          String            @id @default(cuid())
+  name        String            @unique
+  description String?
+  roles       RolePermissions[]
+
+  @@map("permissions")
+}
+
+model RolePermissions {
+  roleId       String     @map("role_id")
+  permissionId String     @map("permission_id")
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+model Cita {
+  id         String     @id @default(cuid())
+  fecha      DateTime
+  motivo     String
+  estado     EstadoCita @default(PENDIENTE)
+
+  pacienteId String     @map("paciente_id")
+  paciente   Paciente   @relation(fields: [pacienteId], references: [id], onDelete: Cascade)
+
+  medicoId   String     @map("medico_id")
+  medico     User       @relation("CitaMedico", fields: [medicoId], references: [id])
+
+  servicio   String
+  createdAt  DateTime   @default(now()) @map("created_at")
+  updatedAt  DateTime   @updatedAt @map("updated_at")
+
+  @@index([fecha, estado, medicoId])
+  @@index([pacienteId])
+  @@map("citas")
+}
+
+model Historia {
+  id         String   @id @default(cuid())
+
+  pacienteId String   @map("paciente_id")
+  paciente   Paciente @relation(fields: [pacienteId], references: [id], onDelete: Cascade)
+
+  medicoId   String   @map("medico_id")
+  medico     User     @relation("MedicoHistorias", fields: [medicoId], references: [id])
+
+  contenido  String   @db.Text
+  servicio   String
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@index([pacienteId, medicoId])
+  @@map("historias")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String   @map("user_id")
+  user       User     @relation(fields: [userId], references: [id])
+  action     String
+  resource   String
+  resourceId String   @map("resource_id")
+  ip         String
+  userAgent  String   @map("user_agent")
+  success    Boolean
+  reason     String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("audit_logs")
+}
+
+enum EstadoCita {
+  PENDIENTE
+  CONFIRMADA
+  CANCELADA
+  REALIZADA
+}
+
+enum Shift {
+  MORNING
+  AFTERNOON
+  NIGHT
+}
+
+enum Genero {
+  MASCULINO
+  FEMENINO
+  OTRO
+}
