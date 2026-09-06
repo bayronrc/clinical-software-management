@@ -24,9 +24,10 @@ model User {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   // Relaciones médicas / staff
-  citasMedico     Cita[]     @relation("CitaMedico")
-  historiasMedico Historia[] @relation("MedicoHistorias")
-  auditLogs       AuditLog[]
+  citasMedico             Cita[]         @relation("CitaMedico")
+  historiasMedico         Historia[]     @relation("MedicoHistorias")
+  auditLogs               AuditLog[]
+  penalizacionesResueltas Penalizacion[] @relation("PenalizacionResueltoPor")
 
   // Vinculación opcional con perfil de paciente (portal web)
   paciente        Paciente?
@@ -54,8 +55,9 @@ model Paciente {
   user                       User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   // Expediente clínico y citas
-  citas                      Cita[]
-  historias                  Historia[]
+  citas          Cita[]
+  historias      Historia[]
+  penalizaciones Penalizacion[]
 
   createdAt                  DateTime   @default(now()) @map("created_at")
   updatedAt                  DateTime   @updatedAt @map("updated_at")
@@ -110,12 +112,14 @@ model Cita {
   medicoId   String     @map("medico_id")
   medico     User       @relation("CitaMedico", fields: [medicoId], references: [id])
 
-  servicio   String
-  createdAt  DateTime   @default(now()) @map("created_at")
-  updatedAt  DateTime   @updatedAt @map("updated_at")
+  servicio     String
+  penalizacion Penalizacion?
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
 
   @@index([fecha, estado, medicoId])
   @@index([pacienteId])
+  @@index([medicoId, fecha])
   @@map("citas")
 }
 
@@ -135,6 +139,38 @@ model Historia {
 
   @@index([pacienteId, medicoId])
   @@map("historias")
+}
+
+model ServicioConfig {
+  id                String   @id @default(cuid())
+  nombre            String   @unique
+  duracionMinutos   Int      @default(15) @map("duracion_minutos")
+  montoPenalizacion Decimal  @default(5.00) @map("monto_penalizacion") @db.Decimal(10, 2)
+  activo            Boolean  @default(true)
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@map("servicios_config")
+}
+
+model Penalizacion {
+  id                       String             @id @default(cuid())
+  pacienteId               String             @map("paciente_id")
+  paciente                 Paciente           @relation(fields: [pacienteId], references: [id], onDelete: Cascade)
+  citaId                   String?            @unique @map("cita_id")
+  cita                     Cita?              @relation(fields: [citaId], references: [id], onDelete: SetNull)
+  monto                    Decimal            @db.Decimal(10, 2)
+  motivo                   MotivoPenalizacion
+  estado                   EstadoPenalizacion @default(PENDIENTE)
+  resueltoPorId            String?            @map("resuelto_por_id")
+  resueltoPor              User?              @relation("PenalizacionResueltoPor", fields: [resueltoPorId], references: [id])
+  justificacionExoneracion String?            @map("justificacion_exoneracion")
+  fechaResolucion          DateTime?          @map("fecha_resolucion")
+  createdAt                DateTime           @default(now()) @map("created_at")
+  updatedAt                DateTime           @updatedAt @map("updated_at")
+
+  @@index([pacienteId, estado])
+  @@map("penalizaciones")
 }
 
 model AuditLog {
@@ -157,8 +193,22 @@ model AuditLog {
 enum EstadoCita {
   PENDIENTE
   CONFIRMADA
-  CANCELADA
+  EN_SALA_DE_ESPERA
+  EN_ATENCION
   REALIZADA
+  CANCELADA
+  NO_ASISTIO
+}
+
+enum MotivoPenalizacion {
+  CANCELACION_TARDIA
+  NO_ASISTIO
+}
+
+enum EstadoPenalizacion {
+  PENDIENTE
+  PAGADO
+  EXONERADO
 }
 
 enum Shift {
