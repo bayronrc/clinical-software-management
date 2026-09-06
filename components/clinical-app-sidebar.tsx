@@ -80,15 +80,15 @@ export function ClinicalAppSidebar({ user, ...props }: ClinicalAppSidebarProps) 
       ? [
           {
             title: "Gestión de Pacientes",
-            url: "#agenda",
+            url: "#pacientes",
             icon: <Users className="size-4" />,
             items: [
               {
-                title: "Sala de Espera (Check-In)",
-                url: "#agenda",
+                title: "Padrón & Admisión EPS",
+                url: "#pacientes",
               },
               {
-                title: "Padrón de Pacientes",
+                title: "Sala de Espera (Check-In)",
                 url: "#agenda",
               },
             ],

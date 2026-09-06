@@ -12,7 +12,7 @@
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
     "db:validate": "prisma validate",
-    "test": "tsx tests/auth-rbac-abac.test.ts && tsx tests/agenda-penalizaciones.test.ts"
+    "test": "tsx tests/auth-rbac-abac.test.ts && tsx tests/agenda-penalizaciones.test.ts && tsx tests/admision-pacientes.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",

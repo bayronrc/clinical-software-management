@@ -6,6 +6,7 @@ import { StatCards } from "@/components/dashboard/stat-cards";
 import { AgendaTable } from "@/components/dashboard/agenda-table";
 import { PenalizacionesPanel } from "@/components/dashboard/penalizaciones-panel";
 import { AuditFeed } from "@/components/dashboard/audit-feed";
+import { PacientesTable } from "@/components/dashboard/pacientes-table";
 
 export default async function HomePage() {
   const user = await getCurrentUser();
@@ -78,6 +79,31 @@ export default async function HomePage() {
     });
   }
 
+  // 5. Padrón de Pacientes para Recepción, Médicos y Admin
+  let initialPacientes: any[] = [];
+  if (user.role !== "PACIENTE") {
+    const rawPacientes = await prisma.paciente.findMany({
+      take: 10,
+      orderBy: { createdAt: "desc" },
+      include: {
+        eps: { select: { id: true, nombre: true, codigo: true } },
+      },
+    });
+
+    initialPacientes = rawPacientes.map((p) => ({
+      id: p.id,
+      tipoDocumento: p.tipoDocumento,
+      dni: p.dni,
+      nombre: p.nombre,
+      apellido: p.apellido,
+      telefono: p.telefono,
+      eps: p.eps?.nombre || "PARTICULAR",
+      regimen: p.regimen,
+      estadoAfiliacion: p.estadoAfiliacion,
+      numeroAfiliacion: p.numeroAfiliacion,
+    }));
+  }
+
   return (
     <DashboardLayout user={user}>
       <div className="space-y-6">
@@ -111,6 +137,16 @@ export default async function HomePage() {
         <div id="agenda">
           <AgendaTable citas={citas} currentUser={user} />
         </div>
+
+        {/* Padrón y Admisión de Pacientes */}
+        {user.role !== "PACIENTE" && (
+          <div id="pacientes">
+            <PacientesTable
+              initialPacientes={initialPacientes}
+              currentUserRole={user.role}
+            />
+          </div>
+        )}
 
         {/* Panel de Penalizaciones */}
         <div id="penalizaciones">

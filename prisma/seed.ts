@@ -167,6 +167,26 @@ async function main() {
   });
 
   // Paciente con cuenta vinculada y perfil clínico
+  // 3.4 Catálogo de EPS / Aseguradoras
+  const epsList = [
+    { codigo: "PARTICULAR", nombre: "Atención Particular", telefonoSoporte: "1800-000-000" },
+    { codigo: "SANITAS", nombre: "EPS Sanitas", telefonoSoporte: "018000-919100" },
+    { codigo: "SURA", nombre: "EPS Sura", telefonoSoporte: "018000-519519" },
+    { codigo: "COMPENSAR", nombre: "Compensar EPS", telefonoSoporte: "018000-915656" },
+    { codigo: "NUEVA_EPS", nombre: "Nueva EPS", telefonoSoporte: "018000-954400" },
+  ];
+
+  const epsRecords: Record<string, { id: string; codigo: string }> = {};
+  for (const item of epsList) {
+    const record = await prisma.eps.upsert({
+      where: { codigo: item.codigo },
+      update: { nombre: item.nombre, telefonoSoporte: item.telefonoSoporte },
+      create: item,
+    });
+    epsRecords[item.codigo] = record;
+  }
+  console.log("✅ Catálogo de EPS sembrado.");
+
   const pacienteUser = await prisma.user.upsert({
     where: { email: "paciente@clinica.com" },
     update: {},
@@ -180,9 +200,21 @@ async function main() {
   });
 
   const pacienteRecord = await prisma.paciente.upsert({
-    where: { dni: "12345678A" },
-    update: { userId: pacienteUser.id },
+    where: {
+      tipoDocumento_dni_unique: {
+        tipoDocumento: "DNI",
+        dni: "12345678A",
+      },
+    },
+    update: {
+      userId: pacienteUser.id,
+      epsId: epsRecords["SANITAS"].id,
+      regimen: "CONTRIBUTIVO",
+      numeroAfiliacion: "SAN-992100",
+      estadoAfiliacion: "ACTIVO",
+    },
     create: {
+      tipoDocumento: "DNI",
       dni: "12345678A",
       nombre: "Juan",
       apellido: "Pérez",
@@ -192,6 +224,10 @@ async function main() {
       grupoSanguineo: "O+",
       alergias: "Penicilina",
       userId: pacienteUser.id,
+      epsId: epsRecords["SANITAS"].id,
+      regimen: "CONTRIBUTIVO",
+      numeroAfiliacion: "SAN-992100",
+      estadoAfiliacion: "ACTIVO",
     },
   });
 

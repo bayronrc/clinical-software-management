@@ -37,33 +37,56 @@ model User {
 }
 
 model Paciente {
-  id                         String     @id @default(cuid())
-  dni                        String     @unique
+  id                         String           @id @default(cuid())
+  tipoDocumento              TipoDocumento    @default(DNI) @map("tipo_documento")
+  dni                        String           @map("dni")
   nombre                     String
   apellido                   String
-  fechaNacimiento            DateTime   @map("fecha_nacimiento")
+  fechaNacimiento            DateTime         @map("fecha_nacimiento")
   genero                     Genero
   telefono                   String?
   direccion                  String?
-  grupoSanguineo             String?    @map("grupo_sanguineo")
+  grupoSanguineo             String?          @map("grupo_sanguineo")
   alergias                   String?
-  contactoEmergenciaNombre   String?    @map("contacto_emergencia_nombre")
-  contactoEmergenciaTelefono String?    @map("contacto_emergencia_telefono")
+  contactoEmergenciaNombre   String?          @map("contacto_emergencia_nombre")
+  contactoEmergenciaTelefono String?          @map("contacto_emergencia_telefono")
+
+  // Cobertura y Afiliación EPS
+  epsId                      String?          @map("eps_id")
+  eps                        Eps?             @relation(fields: [epsId], references: [id], onDelete: SetNull)
+  numeroAfiliacion           String?          @map("numero_afiliacion")
+  regimen                    RegimenSalud     @default(PARTICULAR)
+  estadoAfiliacion           EstadoAfiliacion @default(ACTIVO) @map("estado_afiliacion")
 
   // Vinculación opcional con cuenta de usuario
-  userId                     String?    @unique @map("user_id")
-  user                       User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userId                     String?          @unique @map("user_id")
+  user                       User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   // Expediente clínico y citas
   citas          Cita[]
   historias      Historia[]
   penalizaciones Penalizacion[]
 
-  createdAt                  DateTime   @default(now()) @map("created_at")
-  updatedAt                  DateTime   @updatedAt @map("updated_at")
+  createdAt                  DateTime         @default(now()) @map("created_at")
+  updatedAt                  DateTime         @updatedAt @map("updated_at")
 
+  @@unique([tipoDocumento, dni], name: "tipoDocumento_dni_unique")
   @@index([dni])
+  @@index([epsId])
   @@map("pacientes")
+}
+
+model Eps {
+  id              String       @id @default(cuid())
+  codigo          String       @unique
+  nombre          String       @unique
+  telefonoSoporte String?      @map("telefono_soporte")
+  activo          Boolean      @default(true)
+  pacientes       Paciente[]
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+
+  @@map("eps")
 }
 
 model Role {
@@ -221,4 +244,25 @@ enum Genero {
   MASCULINO
   FEMENINO
   OTRO
+}
+
+enum TipoDocumento {
+  DNI
+  CE
+  PASAPORTE
+  TI
+  RC
+}
+
+enum RegimenSalud {
+  CONTRIBUTIVO
+  SUBSIDIADO
+  PARTICULAR
+  PREPAGADA
+}
+
+enum EstadoAfiliacion {
+  ACTIVO
+  INACTIVO
+  SUSPENDIDO
 }
