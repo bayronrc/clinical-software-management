@@ -65,7 +65,7 @@ flowchart LR
 │   ├── audit.ts               # Audit logging helper
 │   └── prisma.ts              # Prisma 7 client with pg driver adapter
 ├── prisma/
-│   ├── migrations/            # 3 versioned SQL migrations
+│   ├── migrations/            # 4 versioned SQL migrations
 │   ├── schema.prisma          # Relational PostgreSQL schema
 │   └── seed.ts                # Idempotent seed for roles, permissions, users & tariffs
 ├── tests/
